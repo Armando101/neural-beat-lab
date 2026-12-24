@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  background: #0b0f17;
+  color: #e5e7eb;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0f17;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a3342;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #39465b;
+}
+
+/* alphaTab needs a light, high-contrast host for its rendered tablature */
+.at-surface {
+  background: #f4f5f7;
+  border-radius: 0.5rem;
+}
+
+.at-cursor-bar {
+  background: rgba(245, 158, 11, 0.15);
+}
+
+.at-selection div {
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.at-cursor-beat {
+  background: #f59e0b;
+  width: 3px;
+}
+
+.at-highlight * {
+  fill: #f59e0b !important;
+  stroke: #f59e0b !important;
+}
+
+/* Fretboard note life-cycle: blue flash on attack, then fades white -> gone.
+   Duration is set per-marker via an inline `animation-duration` style. */
+@keyframes nbl-note-fade {
+  0% {
+    color: #60a5fa;
+    opacity: 1;
+  }
+  14% {
+    color: #f8fafc;
+    opacity: 1;
+  }
+  100% {
+    color: #f8fafc;
+    opacity: 0;
+  }
+}
+
+.nbl-note-marker {
+  animation-name: nbl-note-fade;
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nbl-note-marker {
+    animation-duration: 1ms !important;
+  }
+}
