@@ -1,4 +1,5 @@
 const SPEED_PRESETS = [0.5, 0.65, 0.75, 0.85, 1];
+const BARS_PER_ROW_PRESETS = [-1, 1, 2, 3, 4];
 
 function ToggleButton({ active, onClick, children, title, className = '' }) {
   return (
@@ -38,6 +39,8 @@ export default function Transport({
   loopRange,
   onApplyLoopRange,
   maxBar,
+  barsPerRow,
+  onSetBarsPerRow,
 }) {
   // Controlled directly by loopRange (which also updates from alphaTab's own
   // drag-to-select on the score), no local copy to keep in sync.
@@ -106,6 +109,27 @@ export default function Transport({
           <span className="hidden w-10 shrink-0 text-right text-xs text-slate-400 sm:inline">
             {Math.round(playbackSpeed * 100)}%
           </span>
+        </div>
+      </div>
+
+      {/* Vista */}
+      <div className="flex flex-col gap-1.5">
+        <GroupLabel>Compases por línea</GroupLabel>
+        <div className="flex items-center gap-1.5 overflow-x-auto sm:overflow-visible">
+          {BARS_PER_ROW_PRESETS.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => onSetBarsPerRow(preset)}
+              className={`shrink-0 rounded-md border px-2 py-1.5 text-xs font-medium ${
+                barsPerRow === preset
+                  ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                  : 'border-slate-700 text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              {preset === -1 ? 'Auto' : preset}
+            </button>
+          ))}
         </div>
       </div>
 

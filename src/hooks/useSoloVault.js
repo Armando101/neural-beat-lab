@@ -51,6 +51,7 @@ export function useSoloVault() {
           estilo: row.estilo,
           descripcion: row.descripcion,
           youtubeUrl: row.youtube_url,
+          cancionCompleta: row.cancion_completa,
           archivo: supabase.storage.from(SOLOS_BUCKET).getPublicUrl(row.storage_path).data.publicUrl,
         }));
 

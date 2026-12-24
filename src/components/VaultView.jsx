@@ -21,7 +21,7 @@ const COVER_GRADIENTS = {
 };
 const DEFAULT_COVER_GRADIENT = 'from-slate-500 to-slate-800';
 
-function SoloCard({ entry, isPending, error, onSelect }) {
+function SoloCard({ entry, isPending, error, onSelect, isAdminUser }) {
   return (
     <div className="flex flex-col overflow-hidden rounded-lg border border-slate-800 bg-slate-900/40">
       <div
@@ -29,6 +29,18 @@ function SoloCard({ entry, isPending, error, onSelect }) {
           COVER_GRADIENTS[entry.nivel] ?? DEFAULT_COVER_GRADIENT
         }`}
       >
+        {isAdminUser && (
+          <a
+            href={`/admin?edit=${entry.id}`}
+            title="Editar este solo"
+            className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-md bg-black/30 text-white/80 hover:bg-black/50 hover:text-white"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+          </a>
+        )}
         <svg
           width="20"
           height="20"
@@ -36,7 +48,7 @@ function SoloCard({ entry, isPending, error, onSelect }) {
           fill="none"
           stroke="rgba(255,255,255,0.55)"
           strokeWidth="2"
-          className="absolute right-3 top-3"
+          className="absolute left-3 top-3"
         >
           <path d="M9 18V5l12-2v13" />
           <circle cx="6" cy="18" r="3" />
@@ -47,8 +59,13 @@ function SoloCard({ entry, isPending, error, onSelect }) {
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
-        {(entry.nivel || entry.tonalidad || entry.estilo) && (
+        {(entry.nivel || entry.tonalidad || entry.estilo || entry.cancionCompleta) && (
           <div className="flex flex-wrap gap-1.5">
+            {entry.cancionCompleta && (
+              <span className="rounded-full border border-indigo-500/50 bg-indigo-500/10 px-2 py-0.5 text-[11px] font-medium text-indigo-300">
+                Canción completa
+              </span>
+            )}
             <span
               className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
                 LEVEL_STYLES[entry.nivel] ?? 'border-slate-700 bg-slate-800 text-slate-300'
@@ -93,7 +110,7 @@ function SoloCard({ entry, isPending, error, onSelect }) {
   );
 }
 
-export default function VaultView({ entries, loading, error, pendingId, errors, onSelect }) {
+export default function VaultView({ entries, loading, error, pendingId, errors, onSelect, isAdminUser }) {
   const [levelFilter, setLevelFilter] = useState('Todos');
   const [search, setSearch] = useState('');
 
@@ -186,6 +203,7 @@ export default function VaultView({ entries, loading, error, pendingId, errors, 
                   isPending={pendingId === entry.id}
                   error={errors[entry.id]}
                   onSelect={onSelect}
+                  isAdminUser={isAdminUser}
                 />
               ))}
             </div>

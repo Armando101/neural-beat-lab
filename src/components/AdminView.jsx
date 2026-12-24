@@ -18,6 +18,7 @@ const EMPTY_FORM = {
   estilo: '',
   descripcion: '',
   youtube_url: '',
+  cancion_completa: false,
 };
 
 const TOAST_VISIBLE_MS = 3500;
@@ -84,6 +85,27 @@ function LogoBadge({ size = 52, iconSize = 26 }) {
 
 function FieldIcon({ children }) {
   return <span className="shrink-0 text-slate-500">{children}</span>;
+}
+
+function Switch({ checked, onChange, label }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-3 text-sm text-slate-300">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? 'bg-amber-500' : 'bg-slate-700'}`}
+      >
+        <span
+          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
+            checked ? 'translate-x-[22px]' : 'translate-x-0.5'
+          }`}
+        />
+      </button>
+      {label}
+    </label>
+  );
 }
 
 function LoginForm() {
@@ -224,16 +246,21 @@ function UploadForm({ onUploaded, onToast }) {
       return;
     }
 
-    const { error: insertError } = await supabase.from('solos').insert({
-      storage_path: storagePath,
-      titulo: form.titulo.trim(),
-      artista: form.artista.trim() || null,
-      tonalidad: form.tonalidad.trim() || null,
-      nivel: form.nivel || null,
-      estilo: form.estilo.trim() || null,
-      descripcion: form.descripcion.trim() || null,
-      youtube_url: form.youtube_url.trim() || null,
-    });
+    const { data: inserted, error: insertError } = await supabase
+      .from('solos')
+      .insert({
+        storage_path: storagePath,
+        titulo: form.titulo.trim(),
+        artista: form.artista.trim() || null,
+        tonalidad: form.tonalidad.trim() || null,
+        nivel: form.nivel || null,
+        estilo: form.estilo.trim() || null,
+        descripcion: form.descripcion.trim() || null,
+        youtube_url: form.youtube_url.trim() || null,
+        cancion_completa: form.cancion_completa,
+      })
+      .select('id')
+      .single();
 
     setIsSubmitting(false);
     if (insertError) {
@@ -245,7 +272,7 @@ function UploadForm({ onUploaded, onToast }) {
     setForm(EMPTY_FORM);
     setFile(null);
     e.target.reset();
-    onUploaded();
+    onUploaded(inserted?.id);
   };
 
   const fieldClass =
@@ -367,6 +394,12 @@ function UploadForm({ onUploaded, onToast }) {
         </div>
       </div>
 
+      <Switch
+        checked={form.cancion_completa}
+        onChange={(value) => setForm((prev) => ({ ...prev, cancion_completa: value }))}
+        label="Canción completa"
+      />
+
       {error && <p className="text-xs text-rose-400">{error}</p>}
 
       <button
@@ -380,7 +413,7 @@ function UploadForm({ onUploaded, onToast }) {
   );
 }
 
-function EditModal({ solo, onClose, onSaved }) {
+function EditModal({ solo, onClose, onSaved, onToast }) {
   const [file, setFile] = useState(null);
   const [replacing, setReplacing] = useState(false);
   const [form, setForm] = useState({
@@ -391,6 +424,7 @@ function EditModal({ solo, onClose, onSaved }) {
     estilo: solo.estilo ?? '',
     descripcion: solo.descripcion ?? '',
     youtube_url: solo.youtube_url ?? '',
+    cancion_completa: solo.cancion_completa ?? false,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
@@ -426,6 +460,7 @@ function EditModal({ solo, onClose, onSaved }) {
         estilo: form.estilo.trim() || null,
         descripcion: form.descripcion.trim() || null,
         youtube_url: form.youtube_url.trim() || null,
+        cancion_completa: form.cancion_completa,
       })
       .eq('id', solo.id);
 
@@ -435,7 +470,8 @@ function EditModal({ solo, onClose, onSaved }) {
       return;
     }
 
-    onSaved();
+    onToast(`"${form.titulo}" se actualizó correctamente.`);
+    onSaved(solo.id);
     onClose();
   };
 
@@ -566,6 +602,12 @@ function EditModal({ solo, onClose, onSaved }) {
           </div>
         </div>
 
+        <Switch
+          checked={form.cancion_completa}
+          onChange={(value) => setForm((prev) => ({ ...prev, cancion_completa: value }))}
+          label="Canción completa"
+        />
+
         {error && <p className="text-xs text-rose-400">{error}</p>}
 
         <div className="mt-1 flex gap-2.5">
@@ -591,7 +633,7 @@ function EditModal({ solo, onClose, onSaved }) {
 
 const ROW_COLORS = ['#f43f5e', '#10b981', '#f59e0b', '#6366f1', '#06b6d4'];
 
-function SoloList({ solos, onDeleted, onEdit }) {
+function SoloList({ solos, onDeleted, onEdit, onToast, highlightedId }) {
   const [confirmId, setConfirmId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
 
@@ -601,7 +643,12 @@ function SoloList({ solos, onDeleted, onEdit }) {
     await supabase.from('solos').delete().eq('id', solo.id);
     setDeletingId(null);
     setConfirmId(null);
+    onToast(`"${solo.titulo}" se eliminó correctamente.`);
     onDeleted();
+  };
+
+  const openInPlayer = (solo) => {
+    window.location.href = `/solo/${solo.id}`;
   };
 
   if (solos.length === 0) {
@@ -613,7 +660,12 @@ function SoloList({ solos, onDeleted, onEdit }) {
       {solos.map((solo, i) => (
         <li
           key={solo.id}
-          className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-[#0d1220] px-4 py-3 transition-colors hover:border-slate-700"
+          id={`solo-row-${solo.id}`}
+          className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 transition-colors duration-700 hover:border-slate-700 ${
+            highlightedId === solo.id
+              ? 'border-amber-500/60 bg-amber-500/10'
+              : 'border-slate-800 bg-[#0d1220]'
+          }`}
         >
           <div className="flex min-w-0 items-center gap-3">
             <div
@@ -655,6 +707,17 @@ function SoloList({ solos, onDeleted, onEdit }) {
             <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
+                onClick={() => openInPlayer(solo)}
+                title="Abrir en el reproductor"
+                className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-800 text-slate-300 hover:bg-slate-800"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+              <button
+                type="button"
                 onClick={() => onEdit(solo)}
                 className="rounded-md border border-slate-800 px-3 py-1.5 text-[11.5px] font-semibold text-slate-300 hover:bg-slate-800"
               >
@@ -680,18 +743,22 @@ export default function AdminView() {
   const [solos, setSolos] = useState([]);
   const [editingSolo, setEditingSolo] = useState(null);
   const [toasts, setToasts] = useState([]);
+  const [highlightedId, setHighlightedId] = useState(null);
 
   const addToast = (message, type = 'success') => {
     setToasts((prev) => [...prev, { id: Date.now() + Math.random(), message, type }]);
   };
   const removeToast = (id) => setToasts((prev) => prev.filter((t) => t.id !== id));
 
-  const loadSolos = () => {
+  const loadSolos = (highlightId) => {
     supabase
       .from('solos')
       .select('*')
       .order('titulo', { ascending: true })
-      .then(({ data }) => setSolos(data ?? []));
+      .then(({ data }) => {
+        setSolos(data ?? []);
+        if (highlightId) setHighlightedId(highlightId);
+      });
   };
 
   useEffect(() => {
@@ -705,6 +772,26 @@ export default function AdminView() {
   useEffect(() => {
     if (session?.user?.email === ADMIN_EMAIL) loadSolos();
   }, [session]);
+
+  // Scrolls to and briefly highlights whichever solo was just added or
+  // edited, so it's easy to spot in the list.
+  useEffect(() => {
+    if (!highlightedId) return undefined;
+    document.getElementById(`solo-row-${highlightedId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const timer = setTimeout(() => setHighlightedId(null), 2500);
+    return () => clearTimeout(timer);
+  }, [highlightedId, solos]);
+
+  // Lets a vault card's admin-only "Editar" button (?edit=<id>) jump
+  // straight into editing that solo, without hunting for it in the list.
+  useEffect(() => {
+    if (session?.user?.email !== ADMIN_EMAIL || solos.length === 0) return;
+    const editId = new URLSearchParams(window.location.search).get('edit');
+    if (!editId) return;
+    window.history.replaceState({}, '', '/admin');
+    const entry = solos.find((s) => s.id === editId);
+    if (entry) setEditingSolo(entry);
+  }, [session, solos]);
 
   if (session === undefined) return null;
   if (!session) return <LoginForm />;
@@ -720,18 +807,29 @@ export default function AdminView() {
             <p className="text-xs text-slate-500">{session.user.email}</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => supabase.auth.signOut()}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-400 hover:bg-slate-800"
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <path d="M16 17l5-5-5-5" />
-            <path d="M21 12H9" />
-          </svg>
-          Cerrar sesión
-        </button>
+        <div className="flex items-center gap-2.5">
+          <a
+            href="/"
+            className="flex items-center gap-1.5 rounded-lg border border-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-400 hover:bg-slate-800"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            Bóveda de solos
+          </a>
+          <button
+            type="button"
+            onClick={() => supabase.auth.signOut()}
+            className="flex items-center gap-1.5 rounded-lg border border-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-400 hover:bg-slate-800"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <path d="M16 17l5-5-5-5" />
+              <path d="M21 12H9" />
+            </svg>
+            Cerrar sesión
+          </button>
+        </div>
       </div>
 
       <ToastContainer toasts={toasts} onExpire={removeToast} />
@@ -741,12 +839,18 @@ export default function AdminView() {
 
         <div className="flex flex-col gap-3">
           <h2 className="text-[15px] font-bold text-slate-100">Solos en la bóveda ({solos.length})</h2>
-          <SoloList solos={solos} onDeleted={loadSolos} onEdit={setEditingSolo} />
+          <SoloList
+            solos={solos}
+            onDeleted={loadSolos}
+            onEdit={setEditingSolo}
+            onToast={addToast}
+            highlightedId={highlightedId}
+          />
         </div>
       </div>
 
       {editingSolo && (
-        <EditModal solo={editingSolo} onClose={() => setEditingSolo(null)} onSaved={loadSolos} />
+        <EditModal solo={editingSolo} onClose={() => setEditingSolo(null)} onSaved={loadSolos} onToast={addToast} />
       )}
     </div>
   );

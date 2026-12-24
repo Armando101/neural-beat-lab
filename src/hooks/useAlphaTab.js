@@ -36,6 +36,8 @@ export function useAlphaTab() {
   const [countInEnabled, setCountInEnabled] = useState(false);
   const [isLooping, setIsLoopingState] = useState(false);
   const [loopRange, setLoopRange] = useState(null); // { startBar, endBar } (1-based)
+  const [barsPerRow, setBarsPerRowState] = useState(-1); // -1 = automático
+  const [soloGuitarOnly, setSoloGuitarOnlyState] = useState(false);
 
   // Notes played on the track, keyed by "string-fret", each carrying a
   // `lifeId` that's bumped every time that position is replayed. The
@@ -73,6 +75,11 @@ export function useAlphaTab() {
       core: {
         fontDirectory: `${import.meta.env.BASE_URL}font/`,
       },
+      display: {
+        // Stretches a sparse last row (e.g. just 2 bars) to fill the full
+        // width instead of leaving blank space on the right.
+        lastSystemFillThreshold: 0,
+      },
       player: {
         playerMode: alphaTab.PlayerMode.EnabledSynthesizer,
         soundFont: `${import.meta.env.BASE_URL}soundfont/sonivox.sf2`,
@@ -86,6 +93,19 @@ export function useAlphaTab() {
     apiRef.current = api;
     setIsApiReady(true);
 
+    // iOS mutes Web Audio by default when the hardware silent switch is on,
+    // which otherwise makes playback look like it's working (cursor moves)
+    // while producing zero sound. This tells Safari to play audio
+    // regardless of that switch, like a music app would (Safari 17+; no-op
+    // elsewhere).
+    try {
+      if ('audioSession' in navigator) {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch {
+      // Not supported in this browser - ignore.
+    }
+
     const offScoreLoaded = api.scoreLoaded.on((loadedScore) => {
       setScore(loadedScore);
       setLoadError(null);
@@ -93,7 +113,25 @@ export function useAlphaTab() {
       setLoopRange({ startBar: 1, endBar: loadedScore.masterBars.length });
       api.playbackRange = null;
       api.isLooping = false;
+      setSoloGuitarOnlyState(false);
       clearNoteLife();
+
+      // Default to a new line right after a plain "double bar" (section
+      // end), same as Guitar Pro - but not after a repeat-end bar or the
+      // very last bar, which have nothing to break into. The user can still
+      // remove any of these via the bar's right-click menu.
+      const track = loadedScore.tracks[TRACK_INDEX];
+      if (track) {
+        for (const masterBar of loadedScore.masterBars) {
+          if (
+            masterBar.isDoubleBar &&
+            !masterBar.isRepeatEnd &&
+            masterBar.index < loadedScore.masterBars.length - 1
+          ) {
+            track.addLineBreaks(masterBar.index + 1);
+          }
+        }
+      }
     });
 
     const offPlayerReady = api.playerReady.on(() => setIsPlayerReady(true));
@@ -239,6 +277,44 @@ export function useAlphaTab() {
 
   const toggleLoop = useCallback(() => setIsLooping(!isLooping), [isLooping, setIsLooping]);
 
+  // --- layout ------------------------------------------------------------
+  const setBarsPerRow = useCallback((n) => {
+    const api = apiRef.current;
+    if (!api) return;
+    api.settings.display.barsPerRow = n;
+    api.updateSettings();
+    api.render();
+    setBarsPerRowState(n);
+  }, []);
+
+  /**
+   * For multi-track files (guitar + backing instruments), toggles between
+   * hearing only the guitar track and hearing everything together.
+   */
+  const toggleSoloGuitarOnly = useCallback(() => {
+    const api = apiRef.current;
+    const track = api?.score?.tracks?.[TRACK_INDEX];
+    if (!track) return;
+    setSoloGuitarOnlyState((prev) => {
+      const next = !prev;
+      api.changeTrackSolo([track], next);
+      return next;
+    });
+  }, []);
+
+  /** Forces (or removes) a manual line break right before the given bar. */
+  const toggleLineBreak = useCallback((barIndex) => {
+    const api = apiRef.current;
+    const track = api?.score?.tracks?.[TRACK_INDEX];
+    if (!track) return;
+    if (track.lineBreaks?.has(barIndex)) {
+      track.lineBreaks.delete(barIndex);
+    } else {
+      track.addLineBreaks(barIndex);
+    }
+    api.render();
+  }, []);
+
   return {
     elementRef,
     scrollContainerRef,
@@ -255,6 +331,8 @@ export function useAlphaTab() {
     loopRange,
     noteLife,
     releaseNoteLife,
+    barsPerRow,
+    soloGuitarOnly,
     speedBounds: { min: SPEED_MIN, max: SPEED_MAX },
     loadFromUrl,
     play,
@@ -267,5 +345,8 @@ export function useAlphaTab() {
     applyLoopRange,
     setIsLooping,
     toggleLoop,
+    setBarsPerRow,
+    toggleLineBreak,
+    toggleSoloGuitarOnly,
   };
 }
