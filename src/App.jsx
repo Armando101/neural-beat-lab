@@ -161,7 +161,11 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0b0f17] text-slate-100">
-      <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-slate-800 bg-[#0d1220] px-4 py-2">
+      <div
+        className={`flex shrink-0 flex-wrap items-center gap-3 border-b border-slate-800 bg-[#0d1220] px-4 py-2 ${
+          view === 'player' ? 'mobile-landscape:hidden' : ''
+        }`}
+      >
         <button
           type="button"
           onClick={goToVault}
@@ -217,7 +221,7 @@ export default function App() {
       </div>
 
       <div className={`flex-1 flex-col ${view === 'player' ? 'flex' : 'hidden'}`}>
-          <header className="shrink-0 border-b border-slate-800 bg-[#0d1220] px-4 py-3">
+          <header className="shrink-0 border-b border-slate-800 bg-[#0d1220] px-4 py-3 mobile-landscape:hidden">
             <div className="flex flex-wrap items-center gap-2">
               <div className="text-sm font-semibold text-slate-100">{soloName}</div>
               {activeSolo?.youtubeUrl && (
@@ -272,7 +276,7 @@ export default function App() {
             </div>
           </header>
 
-          <main className="h-[55vh] min-h-[280px] overflow-hidden p-3">
+          <main className="h-[55vh] min-h-[280px] overflow-hidden p-3 mobile-landscape:h-[100dvh] mobile-landscape:min-h-0 mobile-landscape:p-0">
             <TabViewer
               scrollContainerRef={at.scrollContainerRef}
               elementRef={at.elementRef}
@@ -282,7 +286,7 @@ export default function App() {
             />
           </main>
 
-          <section className="shrink-0 border-t border-slate-800 bg-[#0b0f17] px-4 py-3">
+          <section className="shrink-0 border-t border-slate-800 bg-[#0b0f17] px-4 py-3 mobile-landscape:hidden">
             <FretboardPanel
               tuning={tuning}
               noteMarkers={at.noteLife}
@@ -296,7 +300,7 @@ export default function App() {
       </div>
 
       {view === 'player' && (
-        <div className="fixed inset-x-4 bottom-4 z-40 flex items-center gap-2 rounded-full border border-slate-700 bg-[#0d1220]/95 p-2 shadow-lg backdrop-blur sm:hidden">
+        <div className="fixed inset-x-4 bottom-4 z-40 hidden items-center gap-2 rounded-full border border-slate-700 bg-[#0d1220]/95 p-2 shadow-lg backdrop-blur mobile:flex">
           <button
             type="button"
             onClick={at.playPause}

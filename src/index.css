@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+/* "Phone-sized" viewport in either orientation: narrow portrait (the usual
+   sm: breakpoint) or a short landscape strip (phones rotated sideways -
+   tablets/laptops in landscape are much taller than this). */
+@custom-variant mobile {
+  @media (max-width: 639px), (orientation: landscape) and (max-height: 520px) {
+    @slot;
+  }
+}
+/* Specifically mobile rotated into landscape - used to go full-screen on the
+   tablature and hide everything else, since there's so little vertical room. */
+@custom-variant mobile-landscape {
+  @media (orientation: landscape) and (max-height: 520px) {
+    @slot;
+  }
+}
+
 :root {
   color-scheme: dark;
 }

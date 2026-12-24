@@ -53,8 +53,9 @@ export default function Transport({
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-      {/* Reproducción */}
-      <div className="flex flex-col gap-1.5">
+      {/* Reproducción - hidden on mobile, where the floating sticky bar at
+          the bottom of the screen takes over play/pause/stop instead. */}
+      <div className="mobile:hidden flex flex-col gap-1.5">
         <GroupLabel>Reproducción</GroupLabel>
         <div className="flex items-center gap-1.5">
           <button
